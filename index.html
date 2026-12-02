@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#121619">
 <title>Дзен-таймер и календарь</title>
+<script src="https://jsdelivr.net"></script>
 <style>
   :root {
     --bg: #121619;
@@ -241,7 +242,10 @@
 </div>
 <script>
   const SUPABASE_URL = 'https://supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4YWt3YmVjeGdibWFxaW1ibHlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzgwNzAsImV4cCI6MjExMTM1NDA3MH0.6duw-PPXGHqoIp8583ImRfllewX5vqD2e4RCjuqDUL4';
+  const SUPABASE_KEY = 'ВСТАВЬТЕ_СЮДА_КЛЮЧ_eyJ';
+  const db = (window.supabase && SUPABASE_KEY.startsWith('eyJ'))
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -271,10 +275,10 @@
     netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
     if (!navigator.onLine) {
       syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (syncKey && SUPABASE_KEY.startsWith('eyJ')) {
+    } else if (db && syncKey) {
       syncCloud();
-    } else if (!SUPABASE_KEY.startsWith('eyJ')) {
-      syncStatus.textContent = 'Локальный режим (вставьте ключ eyJ... в код для облака)';
+    } else if (!db) {
+      syncStatus.textContent = 'Локальный режим (вставьте ключ eyJ... от writer-tracker)';
     } else {
       syncStatus.textContent = 'Введите код (например Saa@2016) и нажмите Подключить';
     }
@@ -290,22 +294,19 @@
   }
 
   async function syncCloud() {
-    if (!syncKey || !navigator.onLine || !SUPABASE_KEY.startsWith('eyJ')) return;
+    if (!db || !syncKey || !navigator.onLine) return;
     syncStatus.textContent = 'Синхронизация с облаком...';
-    const headers = {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      'Prefer': 'resolution=merge-duplicates'
-    };
 
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats?sync_key=eq.${encodeURIComponent(syncKey)}`, { headers });
-      if (!res.ok) throw new Error('GET ' + res.status);
-      const rows = await res.json();
+      const { data: cloud, error: getErr } = await db
+        .from('meditation_stats')
+        .select('*')
+        .eq('sync_key', syncKey)
+        .maybeSingle();
 
-      if (rows && rows.length > 0) {
-        const cloud = rows[0];
+      if (getErr) throw getErr;
+
+      if (cloud) {
         stats.streak = Math.max(stats.streak, cloud.streak || 0);
         stats.minutes = Math.max(stats.minutes, cloud.minutes || 0);
         stats.sessions = Math.max(stats.sessions, cloud.sessions || 0);
@@ -323,19 +324,18 @@
         }
       }
 
-      const saveRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
+      const { error: saveErr } = await db
+        .from('meditation_stats')
+        .upsert({
           sync_key: syncKey,
           streak: stats.streak,
           minutes: stats.minutes,
           sessions: stats.sessions,
           last_date: stats.lastDate,
           history: stats.history
-        })
-      });
-      if (!saveRes.ok) throw new Error('POST ' + saveRes.status);
+        });
+
+      if (saveErr) throw saveErr;
 
       stats.pendingSync = false;
       saveStatsLocal();
@@ -344,7 +344,7 @@
       syncStatus.textContent = `Сохранено в облако (${timeStr})`;
       syncStatus.style.color = '#48bb78';
     } catch (e) {
-      syncStatus.textContent = 'Ошибка облака: ' + e.message;
+      syncStatus.textContent = 'Ошибка облака: ' + (e.message || e);
       syncStatus.style.color = '#fc8181';
     }
   }
