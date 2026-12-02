@@ -409,14 +409,14 @@
           history: stats.history
         })
       });
-      if (!saveRes.ok) throw new Error('Save failed');
+   if (!saveRes.ok) throw new Error(saveRes.status + ': ' + await saveRes.text());
 
-      stats.pendingSync = false;
-      saveStatsLocal();
-      syncStatus.textContent = `Синхронизировано (${syncKey})`;
-    } catch (e) {
-      syncStatus.textContent = 'Ошибка облака (сохранено локально)';
-    }
+   stats.pendingSync = false;
+   saveStatsLocal();
+   syncStatus.textContent = `Синхронизировано (${syncKey})`;
+ } catch (e) {
+   syncStatus.textContent = 'Ошибка: ' + e.message;
+ }
   }
 
   saveStatsLocal();
