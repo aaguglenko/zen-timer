@@ -305,7 +305,7 @@
   <div class="calendar-section">
     <div class="cal-header">
       <button class="cal-nav" onclick="changeMonth(-1)">&lt;</button>
-      <span id="calMonthTitle">Месяц</span>
+      <span id="calMonthTitle">Декабрь 2026</span>
       <button class="cal-nav" onclick="changeMonth(1)">&gt;</button>
     </div>
     <div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
@@ -367,6 +367,7 @@
     syncStatus.textContent = 'Синхронизация с облаком...';
     const headers = {
       'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
       'Content-Type': 'application/json',
       'Prefer': 'resolution=merge-duplicates'
     };
