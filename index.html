@@ -44,26 +44,11 @@
     border-bottom: 1px solid #2d3748;
     align-items: center;
   }
-  .sync-bar input {
-    flex: 1;
-    font-size: 0.8rem;
-    padding: 6px 8px;
-  }
-  .sync-bar button {
-    padding: 6px 10px;
-    font-size: 0.8rem;
-    flex: 0 0 auto;
-  }
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #ecc94b;
-    flex: 0 0 auto;
-  }
+  .sync-bar input { flex: 1; font-size: 0.85rem; padding: 6px 8px; }
+  .sync-bar button { padding: 6px 12px; font-size: 0.8rem; flex: 0 0 auto; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ecc94b; flex: 0 0 auto; }
   .status-dot.online { background: #48bb78; }
   .status-dot.offline { background: #f56565; }
-
   .breathing-wrapper {
     position: relative;
     width: 145px;
@@ -107,11 +92,7 @@
     font-size: 0.85rem;
     color: var(--muted);
   }
-  .setting-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  .setting-item { display: flex; flex-direction: column; gap: 4px; }
   input, select {
     background: var(--bg);
     border: 1px solid #2d3748;
@@ -120,12 +101,7 @@
     border-radius: 8px;
     font-size: 0.95rem;
   }
-  .controls {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    margin-bottom: 18px;
-  }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
   button {
     background-color: #2d3748;
     color: var(--text);
@@ -162,24 +138,9 @@
     flex: 0 0 auto;
   }
   .edit-btn:hover { color: var(--text); background: #2d3748; }
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-  .stat-box {
-    background: var(--bg);
-    padding: 9px 5px;
-    border-radius: 10px;
-  }
-  .stat-box strong {
-    display: block;
-    font-size: 1.1rem;
-    color: var(--text);
-    margin-top: 2px;
-  }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+  .stat-box { background: var(--bg); padding: 9px 5px; border-radius: 10px; }
+  .stat-box strong { display: block; font-size: 1.1rem; color: var(--text); margin-top: 2px; }
   .stat-box.streak strong { color: var(--accent); }
   .edit-panel {
     display: none;
@@ -191,58 +152,24 @@
     font-size: 0.85rem;
   }
   .edit-panel.active { display: block; }
-  .edit-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    margin: 8px 0;
-  }
+  .edit-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0; }
   .edit-grid input { width: 100%; box-sizing: border-box; }
-  .calendar-section {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid #2d3748;
-  }
-  .cal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    font-size: 0.9rem;
-    font-weight: 500;
-  }
-  .cal-nav {
-    background: var(--bg);
-    border: 1px solid #2d3748;
-    color: var(--text);
-    padding: 4px 10px;
-    border-radius: 6px;
-    flex: 0 0 auto;
-    font-size: 0.85rem;
-  }
-  .cal-weekdays, .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-    text-align: center;
-  }
+  .calendar-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #2d3748; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.9rem; font-weight: 500; }
+  .cal-nav { background: var(--bg); border: 1px solid #2d3748; color: var(--text); padding: 4px 10px; border-radius: 6px; flex: 0 0 auto; font-size: 0.85rem; }
+  .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
   .cal-weekdays div { font-size: 0.7rem; color: var(--muted); padding-bottom: 4px; }
-  .cal-day {
-    background: var(--bg);
-    border-radius: 6px;
-    padding: 6px 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-    cursor: pointer;
-    border: 1px solid transparent;
-  }
+  .cal-day { background: var(--bg); border-radius: 6px; padding: 6px 0; font-size: 0.8rem; color: var(--muted); cursor: pointer; border: 1px solid transparent; }
   .cal-day.empty { background: transparent; cursor: default; }
   .cal-day.today { border-color: var(--accent); color: var(--text); }
   .cal-day.done-low { background: rgba(79, 209, 197, 0.25); color: #fff; font-weight: 600; }
   .cal-day.done-mid { background: rgba(79, 209, 197, 0.55); color: #fff; font-weight: 600; }
   .cal-day.done-high { background: rgba(79, 209, 197, 0.9); color: #121619; font-weight: 700; }
   .cal-info { font-size: 0.78rem; color: var(--accent); margin-top: 8px; min-height: 18px; }
-  .sync-note { font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+  .backup-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #2d3748; }
+  .backup-bar button { font-size: 0.75rem; padding: 7px 10px; background: var(--bg); border: 1px solid #2d3748; color: var(--muted); }
+  .backup-bar button:hover { color: var(--text); border-color: var(--accent); }
+  .sync-note { font-size: 0.72rem; color: var(--muted); margin-top: 8px; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -250,24 +177,17 @@
 <div class="container">
   <div class="sync-bar">
     <div class="status-dot" id="netDot"></div>
-    <input type="text" id="syncKeyInput" placeholder="Код синхронизации (напр. saa2016)">
-    <button onclick="setSyncKey()">Ок</button>
+    <input type="text" id="syncKeyInput" placeholder="Код (напр. Saa@2016)">
+    <button onclick="setSyncKey()">Подключить</button>
   </div>
-
   <div class="breathing-wrapper">
     <div class="circle" id="breathCircle"></div>
     <div class="breath-text" id="breathText">Готовы</div>
   </div>
   <div class="timer" id="display">10:00</div>
   <div class="settings">
-    <div class="setting-item">
-      <label>Время (мин):</label>
-      <input type="number" id="minutesInput" value="10" min="0.1" max="180" step="any">
-    </div>
-    <div class="setting-item">
-      <label>Интервал (мин):</label>
-      <input type="number" id="intervalInput" value="0" min="0" max="60" step="any">
-    </div>
+    <div class="setting-item"><label>Время (мин):</label><input type="number" id="minutesInput" value="10" min="0.1" max="180" step="any"></div>
+    <div class="setting-item"><label>Интервал (мин):</label><input type="number" id="intervalInput" value="0" min="0" max="60" step="any"></div>
     <div class="setting-item" style="grid-column: span 2;">
       <label>Фоновый звук:</label>
       <select id="soundSelect">
@@ -312,11 +232,16 @@
     <div class="cal-grid" id="calGrid"></div>
     <div class="cal-info" id="calInfo">Нажмите на день, чтобы увидеть детали</div>
   </div>
+  <div class="backup-bar">
+    <button onclick="exportBackup()">⬇ Скачать копию (JSON)</button>
+    <button onclick="document.getElementById('importFile').click()">⬆ Загрузить копию</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+  </div>
   <div class="sync-note" id="syncStatus">Загрузка...</div>
 </div>
 <script>
   const SUPABASE_URL = 'https://supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_1t5JNEtZ7JuohIaGxdHLqQ_68nsylPT';
+  const SUPABASE_KEY = 'ВСТАВЬТЕ_СЮДА_КЛЮЧ_eyJ';
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -346,10 +271,12 @@
     netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
     if (!navigator.onLine) {
       syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (syncKey) {
+    } else if (syncKey && SUPABASE_KEY.startsWith('eyJ')) {
       syncCloud();
+    } else if (!SUPABASE_KEY.startsWith('eyJ')) {
+      syncStatus.textContent = 'Локальный режим (вставьте ключ eyJ... в код для облака)';
     } else {
-      syncStatus.textContent = 'Введите код синхронизации вверху и нажмите Ок';
+      syncStatus.textContent = 'Введите код (например Saa@2016) и нажмите Подключить';
     }
   }
 
@@ -357,13 +284,13 @@
   window.addEventListener('offline', updateNetStatus);
 
   function setSyncKey() {
-    syncKey = syncKeyInput.value.trim().toLowerCase();
+    syncKey = syncKeyInput.value.trim();
     localStorage.setItem('meditationSyncKey', syncKey);
     syncCloud();
   }
 
   async function syncCloud() {
-    if (!syncKey || !navigator.onLine) return;
+    if (!syncKey || !navigator.onLine || !SUPABASE_KEY.startsWith('eyJ')) return;
     syncStatus.textContent = 'Синхронизация с облаком...';
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -412,10 +339,42 @@
 
       stats.pendingSync = false;
       saveStatsLocal();
-      syncStatus.textContent = `Синхронизировано (${syncKey})`;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      syncStatus.textContent = `Сохранено в облако (${timeStr})`;
+      syncStatus.style.color = '#48bb78';
     } catch (e) {
       syncStatus.textContent = 'Ошибка облака: ' + e.message;
+      syncStatus.style.color = '#fc8181';
     }
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `zen-backup-${getTodayStr()}.json`;
+    a.click();
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (typeof imported.minutes === 'number') {
+          stats = { ...defaultStats, ...imported, pendingSync: true };
+          saveStatsLocal();
+          syncCloud();
+          alert('Резервная копия успешно загружена!');
+        }
+      } catch (err) {
+        alert('Ошибка чтения файла копии');
+      }
+    };
+    reader.readAsText(file);
   }
 
   saveStatsLocal();
