@@ -250,7 +250,7 @@
 <div class="container">
   <div class="sync-bar">
     <div class="status-dot" id="netDot"></div>
-    <input type="text" id="syncKeyInput" placeholder="Код синхронизации (напр. zen1843)">
+    <input type="text" id="syncKeyInput" placeholder="Код синхронизации (напр. saa2016)">
     <button onclick="setSyncKey()">Ок</button>
   </div>
 
@@ -312,13 +312,11 @@
     <div class="cal-grid" id="calGrid"></div>
     <div class="cal-info" id="calInfo">Нажмите на день, чтобы увидеть детали</div>
   </div>
-  <div class="sync-note" id="syncStatus">Автономный режим</div>
+  <div class="sync-note" id="syncStatus">Загрузка...</div>
 </div>
 <script>
-  // === ДАННЫЕ ВАШЕГО ПРОЕКТА SUPABASE ===
-  const SUPABASE_URL = 'https://viqdjiqivjgshukmwkbx.supabase.co/;
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'sb_publishable_1t5JNEtZ7JuohIaGxdHLqQ_68nsylPT';
-  // ======================================
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -348,7 +346,7 @@
     netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
     if (!navigator.onLine) {
       syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (SUPABASE_URL && SUPABASE_KEY.startsWith('sb_') && syncKey) {
+    } else if (syncKey) {
       syncCloud();
     } else {
       syncStatus.textContent = 'Введите код синхронизации вверху и нажмите Ок';
@@ -365,7 +363,7 @@
   }
 
   async function syncCloud() {
-    if (!SUPABASE_URL || !SUPABASE_KEY.startsWith('sb_') || !syncKey || !navigator.onLine) return;
+    if (!syncKey || !navigator.onLine) return;
     syncStatus.textContent = 'Синхронизация с облаком...';
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -375,7 +373,7 @@
 
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/stats?sync_key=eq.${encodeURIComponent(syncKey)}`, { headers });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error('GET ' + res.status);
       const rows = await res.json();
 
       if (rows && rows.length > 0) {
@@ -409,14 +407,14 @@
           history: stats.history
         })
       });
-   if (!saveRes.ok) throw new Error(saveRes.status + ': ' + await saveRes.text());
+      if (!saveRes.ok) throw new Error('POST ' + saveRes.status);
 
-   stats.pendingSync = false;
-   saveStatsLocal();
-   syncStatus.textContent = `Синхронизировано (${syncKey})`;
- } catch (e) {
-   syncStatus.textContent = 'Ошибка: ' + e.message;
- }
+      stats.pendingSync = false;
+      saveStatsLocal();
+      syncStatus.textContent = `Синхронизировано (${syncKey})`;
+    } catch (e) {
+      syncStatus.textContent = 'Ошибка облака: ' + e.message;
+    }
   }
 
   saveStatsLocal();
