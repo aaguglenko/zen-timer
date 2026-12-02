@@ -60,7 +60,6 @@
     border-radius: 50%;
     background: #ecc94b;
     flex: 0 0 auto;
-    title: "Статус сети";
   }
   .status-dot.online { background: #48bb78; }
   .status-dot.offline { background: #f56565; }
@@ -316,12 +315,11 @@
   <div class="sync-note" id="syncStatus">Автономный режим</div>
 </div>
 <script>
-  // === ДАННЫЕ SUPABASE (заполните позже, когда создадите проект) ===
-  const SUPABASE_URL = '';
-  const SUPABASE_KEY = '';
-  // ==================================================================
+  // === ДАННЫЕ ВАШЕГО ПРОЕКТА SUPABASE ===
+  const SUPABASE_URL = 'https://viqdjiqivjgshukmwkbx.supabase.co/rest/v1/';
+  const SUPABASE_KEY = 'sb_publishable_1t5JNEtZ7JuohIaGxdHLqQ_68nsylPT';
+  // ======================================
 
-  // Регистрация Service Worker для 100% работы без интернета
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
@@ -350,10 +348,10 @@
     netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
     if (!navigator.onLine) {
       syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (SUPABASE_URL && syncKey) {
+    } else if (SUPABASE_URL && SUPABASE_KEY.startsWith('sb_') && syncKey) {
       syncCloud();
     } else {
-      syncStatus.textContent = 'Локальный режим (данные в памяти устройства)';
+      syncStatus.textContent = 'Введите код синхронизации вверху и нажмите Ок';
     }
   }
 
@@ -366,9 +364,8 @@
     syncCloud();
   }
 
-  // Умная синхронизация на чистом fetch (без внешних скриптов)
   async function syncCloud() {
-    if (!SUPABASE_URL || !SUPABASE_KEY || !syncKey || !navigator.onLine) return;
+    if (!SUPABASE_URL || !SUPABASE_KEY.startsWith('sb_') || !syncKey || !navigator.onLine) return;
     syncStatus.textContent = 'Синхронизация с облаком...';
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -379,11 +376,11 @@
 
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/stats?sync_key=eq.${encodeURIComponent(syncKey)}`, { headers });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const rows = await res.json();
 
       if (rows && rows.length > 0) {
         const cloud = rows[0];
-        // Слияние данных: берем максимум и объединяем календарь
         stats.streak = Math.max(stats.streak, cloud.streak || 0);
         stats.minutes = Math.max(stats.minutes, cloud.minutes || 0);
         stats.sessions = Math.max(stats.sessions, cloud.sessions || 0);
@@ -401,8 +398,7 @@
         }
       }
 
-      // Отправляем объединенный актуальный результат обратно в облако
-      await fetch(`${SUPABASE_URL}/rest/v1/stats`, {
+      const saveRes = await fetch(`${SUPABASE_URL}/rest/v1/stats`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -414,12 +410,13 @@
           history: stats.history
         })
       });
+      if (!saveRes.ok) throw new Error('Save failed');
 
       stats.pendingSync = false;
       saveStatsLocal();
       syncStatus.textContent = `Синхронизировано (${syncKey})`;
     } catch (e) {
-      syncStatus.textContent = 'Нет связи с облаком (сохранено локально)';
+      syncStatus.textContent = 'Ошибка облака (сохранено локально)';
     }
   }
 
