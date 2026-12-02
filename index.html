@@ -300,7 +300,7 @@
     };
 
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/stats?sync_key=eq.${encodeURIComponent(syncKey)}`, { headers });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats?sync_key=eq.${encodeURIComponent(syncKey)}`, { headers });
       if (!res.ok) throw new Error('GET ' + res.status);
       const rows = await res.json();
 
@@ -323,7 +323,7 @@
         }
       }
 
-      const saveRes = await fetch(`${SUPABASE_URL}/rest/v1/stats`, {
+      const saveRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
