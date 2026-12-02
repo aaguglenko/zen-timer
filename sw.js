@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-timer-v8';
+const CACHE_NAME = 'zen-timer-v10';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
