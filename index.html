@@ -178,7 +178,7 @@
 <div class="container">
   <div class="sync-bar">
     <div class="status-dot" id="netDot"></div>
-    <input type="text" id="syncKeyInput" placeholder="Код (напр. Saa@2016)">
+    <input type="text" id="syncKeyInput" placeholder="Код (напр. Gaa@2016)">
     <button onclick="setSyncKey()">Подключить</button>
   </div>
   <div class="breathing-wrapper">
@@ -242,10 +242,8 @@
 </div>
 <script>
   const SUPABASE_URL = 'https://supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4YWt3YmVjeGdibWFxaW1ibHlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzgwNzAsImV4cCI6MjExMTM1NDA3MH0.6duw-PPXGHqoIp8583ImRfllewX5vqD2e4RCjuqDUL4';
-  const db = (window.supabase && SUPABASE_KEY.startsWith('eyJ'))
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : null;
+  const SUPABASE_KEY = 'sb_publishable_LsOIwd-3gDF4BBKd2HZOtw_KDOS9ZDK';
+  const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -278,9 +276,9 @@
     } else if (db && syncKey) {
       syncCloud();
     } else if (!db) {
-      syncStatus.textContent = 'Локальный режим (вставьте ключ eyJ... от writer-tracker)';
+      syncStatus.textContent = 'Локальный режим (нет связи с библиотекой облака)';
     } else {
-      syncStatus.textContent = 'Введите код (например Saa@2016) и нажмите Подключить';
+      syncStatus.textContent = 'Введите код (например Gaa@2016) и нажмите Подключить';
     }
   }
 
