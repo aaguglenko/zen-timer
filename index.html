@@ -1,636 +1,231 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#121619">
-<title>Дзен-таймер и календарь</title>
-<style>
-  :root {
-    --bg: #121619;
-    --card: #1e242b;
-    --text: #e2e8f0;
-    --muted: #8a99ad;
-    --accent: #4fd1c5;
-    --accent-glow: rgba(79, 209, 197, 0.2);
-  }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: var(--bg);
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    margin: 0;
-    padding: 16px;
-    box-sizing: border-box;
-  }
-  .container {
-    background: var(--card);
-    padding: 22px 24px;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-    max-width: 420px;
-    width: 100%;
-    text-align: center;
-  }
-  .sync-bar {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #2d3748;
-    align-items: center;
-  }
-  .sync-bar input { flex: 1; font-size: 0.85rem; padding: 6px 8px; }
-  .sync-bar button { padding: 6px 12px; font-size: 0.8rem; flex: 0 0 auto; }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ecc94b; flex: 0 0 auto; }
-  .status-dot.online { background: #48bb78; }
-  .status-dot.offline { background: #f56565; }
-  .breathing-wrapper {
-    position: relative;
-    width: 145px;
-    height: 145px;
-    margin: 5px auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .circle {
-    position: absolute;
-    width: 82px;
-    height: 82px;
-    border-radius: 50%;
-    background: var(--accent-glow);
-    border: 2px solid var(--accent);
-    transition: transform 4s ease-in-out;
-  }
-  .circle.inhale, .circle.hold { transform: scale(1.7); }
-  .circle.exhale { transform: scale(1.0); }
-  .breath-text {
-    position: relative;
-    z-index: 2;
-    font-size: 0.85rem;
-    color: var(--accent);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-  .timer {
-    font-size: 3.3rem;
-    font-weight: 300;
-    margin: 5px 0 15px;
-    font-variant-numeric: tabular-nums;
-  }
-  .settings {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 16px;
-    text-align: left;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-  .setting-item { display: flex; flex-direction: column; gap: 4px; }
-  input, select {
-    background: var(--bg);
-    border: 1px solid #2d3748;
-    color: var(--text);
-    padding: 8px;
-    border-radius: 8px;
-    font-size: 0.95rem;
-  }
-  .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
-  button {
-    background-color: #2d3748;
-    color: var(--text);
-    border: none;
-    padding: 11px 14px;
-    font-size: 0.95rem;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-  }
-  button:hover { background-color: #3d4a5d; }
-  button.primary { background-color: var(--accent); color: #121619; font-weight: 600; }
-  button.primary:hover { background-color: #38b2ac; }
-  button.stop { background-color: rgba(229, 62, 62, 0.15); color: #fc8181; border: 1px solid rgba(229, 62, 62, 0.3); }
-  button.stop:hover { background-color: rgba(229, 62, 62, 0.25); }
-  .stats-header {
-    border-top: 1px solid #2d3748;
-    padding-top: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-  .edit-btn {
-    background: none;
-    border: 1px solid #2d3748;
-    color: var(--muted);
-    padding: 3px 8px;
-    font-size: 0.75rem;
-    border-radius: 6px;
-    flex: 0 0 auto;
-  }
-  .edit-btn:hover { color: var(--text); background: #2d3748; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 0.8rem; color: var(--muted); }
-  .stat-box { background: var(--bg); padding: 9px 5px; border-radius: 10px; }
-  .stat-box strong { display: block; font-size: 1.1rem; color: var(--text); margin-top: 2px; }
-  .stat-box.streak strong { color: var(--accent); }
-  .edit-panel {
-    display: none;
-    background: var(--bg);
-    padding: 12px;
-    border-radius: 12px;
-    margin-top: 12px;
-    text-align: left;
-    font-size: 0.85rem;
-  }
-  .edit-panel.active { display: block; }
-  .edit-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0; }
-  .edit-grid input { width: 100%; box-sizing: border-box; }
-  .calendar-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #2d3748; }
-  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.9rem; font-weight: 500; }
-  .cal-nav { background: var(--bg); border: 1px solid #2d3748; color: var(--text); padding: 4px 10px; border-radius: 6px; flex: 0 0 auto; font-size: 0.85rem; }
-  .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-  .cal-weekdays div { font-size: 0.7rem; color: var(--muted); padding-bottom: 4px; }
-  .cal-day { background: var(--bg); border-radius: 6px; padding: 6px 0; font-size: 0.8rem; color: var(--muted); cursor: pointer; border: 1px solid transparent; }
-  .cal-day.empty { background: transparent; cursor: default; }
-  .cal-day.today { border-color: var(--accent); color: var(--text); }
-  .cal-day.done-low { background: rgba(79, 209, 197, 0.25); color: #fff; font-weight: 600; }
-  .cal-day.done-mid { background: rgba(79, 209, 197, 0.55); color: #fff; font-weight: 600; }
-  .cal-day.done-high { background: rgba(79, 209, 197, 0.9); color: #121619; font-weight: 700; }
-  .cal-info { font-size: 0.78rem; color: var(--accent); margin-top: 8px; min-height: 18px; }
-  .backup-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #2d3748; }
-  .backup-bar button { font-size: 0.75rem; padding: 7px 10px; background: var(--bg); border: 1px solid #2d3748; color: var(--muted); }
-  .backup-bar button:hover { color: var(--text); border-color: var(--accent); }
-  .sync-note { font-size: 0.72rem; color: var(--muted); margin-top: 8px; word-break: break-word; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomodoro Трекер</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 24px 16px; min-height: 100vh;
+      background: #d95550; color: #fff; text-align: center;
+      transition: background 0.4s ease;
+    }
+    .wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .card {
+      background: rgba(255, 255, 255, 0.16); padding: 24px;
+      border-radius: 20px; backdrop-filter: blur(8px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+    .modes { display: flex; gap: 8px; margin-bottom: 18px; }
+    .mode {
+      flex: 1; border: none; border-radius: 12px; padding: 12px 8px;
+      font-size: 15px; font-weight: 700; background: none; color: #fff; opacity: 0.75; cursor: pointer;
+    }
+    .mode.active { background: rgba(0, 0, 0, 0.25); opacity: 1; }
+    
+    .row { display: flex; gap: 10px; margin-bottom: 16px; }
+    select {
+      flex: 1; padding: 14px; border-radius: 12px; border: none;
+      font-size: 17px; font-weight: 600; background: #fff; color: #222; outline: none;
+    }
+    .add {
+      background: rgba(0, 0, 0, 0.25); color: #fff; border: none;
+      border-radius: 12px; width: 52px; font-size: 24px; font-weight: bold; cursor: pointer;
+    }
+    
+    #timer {
+      font-size: 86px; font-weight: 800; margin: 12px 0 22px 0;
+      font-variant-numeric: tabular-nums; letter-spacing: -2px;
+    }
+    
+    .btns { display: flex; gap: 10px; }
+    .btns button {
+      border: none; border-radius: 14px; padding: 16px 12px;
+      font-size: 16px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+    }
+    #start { background: #fff; color: #222; flex: 1.6; }
+    .sec { background: rgba(255, 255, 255, 0.25); color: #fff; flex: 1; }
+    
+    #st { font-size: 13px; opacity: 0.85; margin-top: 14px; }
+    
+    .stat-title { font-size: 19px; font-weight: 800; margin-bottom: 14px; text-align: left; }
+    .sum {
+      display: flex; justify-content: space-between;
+      background: rgba(0, 0, 0, 0.2); padding: 16px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .sum small { font-size: 11px; opacity: 0.8; letter-spacing: 0.5px; }
+    .sum b { font-size: 22px; display: block; margin-top: 4px; }
+    
+    .item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255, 255, 255, 0.12); padding: 14px 16px;
+      border-radius: 12px; margin-bottom: 8px; font-size: 16px;
+    }
+  </style>
 </head>
 <body>
+  <div class="wrap">
+    <div class="card">
+      <div class="modes">
+        <button class="mode active" onclick="setMode(25,'#d95550',true,this)">Фокус (25)</button>
+        <button class="mode" onclick="setMode(5,'#4c9195',false,this)">Перерыв (5)</button>
+        <button class="mode" onclick="setMode(15,'#457ca3',false,this)">Отдых (15)</button>
+      </div>
+      <div class="row">
+        <select id="proj"></select>
+        <button class="add" onclick="addProj()" title="Новый проект">+</button>
+      </div>
+      <div id="timer">25:00</div>
+      <div class="btns">
+        <button id="start" onclick="toggle()">Старт</button>
+        <button class="sec" onclick="finish()">Зачет</button>
+        <button class="sec" onclick="reset()">Сброс</button>
+      </div>
+      <div id="st">Загрузка из облака...</div>
+    </div>
 
-<div class="container">
-  <div class="sync-bar">
-    <div class="status-dot" id="netDot"></div>
-    <input type="text" id="syncKeyInput" placeholder="Код (напр. Gaa@2016)">
-    <button onclick="setSyncKey()">Подключить</button>
-  </div>
-  <div class="breathing-wrapper">
-    <div class="circle" id="breathCircle"></div>
-    <div class="breath-text" id="breathText">Готовы</div>
-  </div>
-  <div class="timer" id="display">10:00</div>
-  <div class="settings">
-    <div class="setting-item"><label>Время (мин):</label><input type="number" id="minutesInput" value="10" min="0.1" max="180" step="any"></div>
-    <div class="setting-item"><label>Интервал (мин):</label><input type="number" id="intervalInput" value="0" min="0" max="60" step="any"></div>
-    <div class="setting-item" style="grid-column: span 2;">
-      <label>Фоновый звук:</label>
-      <select id="soundSelect">
-        <option value="none">Тишина</option>
-        <option value="rain">Мягкий дождь</option>
-        <option value="ocean">Шум океана (волны)</option>
-        <option value="fire">Треск костра</option>
-        <option value="om">Глубокий фон (136.1 Гц Ом)</option>
-      </select>
+    <div class="card" style="text-align:left">
+      <div class="stat-title">📊 Сквозная статистика</div>
+      <div class="sum">
+        <div><small>ВСЕГО ВРЕМЕНИ</small><b id="totT">0 мин</b></div>
+        <div style="text-align:right"><small>ПОМОДОРО</small><b id="totP">0</b></div>
+      </div>
+      <div id="list"></div>
     </div>
   </div>
-  <div class="controls">
-    <button class="primary" onclick="startTimer()">Старт</button>
-    <button onclick="pauseTimer()">Пауза</button>
-    <button class="stop" onclick="stopAndSaveTimer()">Стоп</button>
-  </div>
-  <div class="stats-header">
-    <span>Ваш прогресс</span>
-    <button class="edit-btn" onclick="toggleEditStats()">✏️ Изменить данные</button>
-  </div>
-  <div class="stats">
-    <div class="stat-box streak"><span>Дней подряд</span><strong id="statStreak">1843</strong></div>
-    <div class="stat-box"><span>Всего минут</span><strong id="statMinutes">21000</strong></div>
-    <div class="stat-box"><span>Сессий</span><strong id="statSessions">1843</strong></div>
-  </div>
-  <div class="edit-panel" id="editPanel">
-    <div style="color: var(--text); font-weight: 500;">Начальные / текущие значения:</div>
-    <div class="edit-grid">
-      <div><label style="font-size:0.75rem; color:var(--muted);">Дней подряд</label><input type="number" id="editStreak"></div>
-      <div><label style="font-size:0.75rem; color:var(--muted);">Минут</label><input type="number" id="editMinutes" step="any"></div>
-      <div><label style="font-size:0.75rem; color:var(--muted);">Сессий</label><input type="number" id="editSessions"></div>
-    </div>
-    <button class="primary" style="width: 100%; padding: 8px;" onclick="saveManualStats()">Сохранить</button>
-  </div>
-  <div class="calendar-section">
-    <div class="cal-header">
-      <button class="cal-nav" onclick="changeMonth(-1)">&lt;</button>
-      <span id="calMonthTitle">Декабрь 2026</span>
-      <button class="cal-nav" onclick="changeMonth(1)">&gt;</button>
-    </div>
-    <div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
-    <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-info" id="calInfo">Нажмите на день, чтобы увидеть детали</div>
-  </div>
-  <div class="backup-bar">
-    <button onclick="exportBackup()">⬇ Скачать копию (JSON)</button>
-    <button onclick="document.getElementById('importFile').click()">⬆ Загрузить копию</button>
-    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-  </div>
-  <div class="sync-note" id="syncStatus">Загрузка...</div>
-</div>
+
 <script>
-  const SUPABASE_URL = 'https://supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_LsOIwd-3gDF4BBKd2HZOtw_KDOS9ZDK';
+  // === ВСТАВЬТЕ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API) ===
+  const SUPABASE_URL = 'ВСТАВЬТЕ_PROJECT_URL';
+  const SUPABASE_KEY = 'ВСТАВЬТЕ_ANON_PUBLIC_KEY';
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  let mins = 25, left = 1500, work = true, tid = null, end = 0, logs = [];
+  const el = id => document.getElementById(id);
+
+  function fmt(m) {
+    const h = Math.floor(m / 60), min = m % 60;
+    return h > 0 ? `${h} ч ${min} мин` : `${min} мин`;
   }
 
-  let timerInterval, breathInterval, waveInterval;
-  let totalSeconds = 600, timeLeft = 600, isRunning = false;
-  let audioCtx = null, activeNodes = [], viewDate = new Date();
-
-  const display = document.getElementById('display');
-  const minInput = document.getElementById('minutesInput');
-  const intInput = document.getElementById('intervalInput');
-  const soundSelect = document.getElementById('soundSelect');
-  const circle = document.getElementById('breathCircle');
-  const breathText = document.getElementById('breathText');
-  const syncKeyInput = document.getElementById('syncKeyInput');
-  const syncStatus = document.getElementById('syncStatus');
-  const netDot = document.getElementById('netDot');
-
-  const defaultStats = { streak: 1843, minutes: 21000, sessions: 1843, lastDate: null, history: {}, pendingSync: false };
-  let stats = JSON.parse(localStorage.getItem('meditationTrackerV3')) || defaultStats;
-  if (!stats.history) stats.history = {};
-  let syncKey = localStorage.getItem('meditationSyncKey') || '';
-  if (syncKey) syncKeyInput.value = syncKey;
-
-  function updateNetStatus() {
-    netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
-    if (!navigator.onLine) {
-      syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (syncKey) {
-      syncCloud();
-    } else {
-      syncStatus.textContent = 'Введите код (например Gaa@2016) и нажмите Подключить';
-    }
+  function drawProjs(arr) {
+    const cur = el('proj').value;
+    el('proj').innerHTML = arr.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (arr.includes(cur)) el('proj').value = cur;
   }
 
-  window.addEventListener('online', updateNetStatus);
-  window.addEventListener('offline', updateNetStatus);
-
-  function setSyncKey() {
-    syncKey = syncKeyInput.value.trim();
-    localStorage.setItem('meditationSyncKey', syncKey);
-    syncCloud();
+  function drawStats() {
+    const map = {}; let tm = 0, tp = 0;
+    logs.forEach(r => {
+      if (!r.project) return;
+      map[r.project] = map[r.project] || { m: 0, p: 0 };
+      map[r.project].m += Number(r.minutes) || 0;
+      map[r.project].p += Number(r.pomodoros) || 0;
+      tm += Number(r.minutes) || 0;
+      tp += Number(r.pomodoros) || 0;
+    });
+    el('totT').textContent = fmt(tm);
+    el('totP').textContent = tp;
+    el('list').innerHTML = Object.entries(map).sort((a,b) => b[1].m - a[1].m)
+      .map(([k,v]) => `<div class="item"><span><b>${k}</b> <span style="opacity:0.8">(${v.p} 🍅)</span></span><b>${fmt(v.m)}</b></div>`).join('');
   }
 
-  async function syncCloud() {
-    if (!syncKey || !navigator.onLine) return;
-    syncStatus.textContent = 'Синхронизация с облаком...';
-
-    try {
-      const getRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats?sync_key=eq.${encodeURIComponent(syncKey)}`, {
-        headers: { 'apikey': SUPABASE_KEY }
-      });
-      if (!getRes.ok) throw new Error('GET ' + getRes.status);
-      const rows = await getRes.json();
-
-      if (rows && rows.length > 0) {
-        const cloud = rows[0];
-        stats.streak = Math.max(stats.streak, cloud.streak || 0);
-        stats.minutes = Math.max(stats.minutes, cloud.minutes || 0);
-        stats.sessions = Math.max(stats.sessions, cloud.sessions || 0);
-        if (cloud.last_date && (!stats.lastDate || cloud.last_date > stats.lastDate)) {
-          stats.lastDate = cloud.last_date;
-        }
-        const cloudHist = cloud.history || {};
-        for (const date in cloudHist) {
-          if (!stats.history[date]) {
-            stats.history[date] = cloudHist[date];
-          } else {
-            stats.history[date].minutes = Math.max(stats.history[date].minutes, cloudHist[date].minutes);
-            stats.history[date].sessions = Math.max(stats.history[date].sessions, cloudHist[date].sessions);
-          }
-        }
-      }
-
-      const postRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats`, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({
-          sync_key: syncKey,
-          streak: stats.streak,
-          minutes: stats.minutes,
-          sessions: stats.sessions,
-          last_date: stats.lastDate,
-          history: stats.history
-        })
-      });
-      if (!postRes.ok) throw new Error('POST ' + postRes.status);
-
-      stats.pendingSync = false;
-      saveStatsLocal();
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      syncStatus.textContent = `Сохранено в облако (${timeStr})`;
-      syncStatus.style.color = '#48bb78';
-    } catch (e) {
-      syncStatus.textContent = 'Ошибка облака: ' + (e.message || e);
-      syncStatus.style.color = '#fc8181';
-    }
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `zen-backup-${getTodayStr()}.json`;
-    a.click();
-  }
-
-  function importBackup(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const imported = JSON.parse(e.target.result);
-        if (typeof imported.minutes === 'number') {
-          stats = { ...defaultStats, ...imported, pendingSync: true };
-          saveStatsLocal();
-          syncCloud();
-          alert('Резервная копия успешно загружена!');
-        }
-      } catch (err) {
-        alert('Ошибка чтения файла копии');
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  saveStatsLocal();
-  updateNetStatus();
-
-  minInput.addEventListener('change', resetTimerOnly);
-  soundSelect.addEventListener('change', () => { if (isRunning) { stopAmbientSound(); startAmbientSound(); } });
-
-  function formatDateStr(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  function getTodayStr() { return formatDateStr(new Date()); }
-  function getYesterdayStr() { const d = new Date(); d.setDate(d.getDate() - 1); return formatDateStr(d); }
-
-  function toggleEditStats() {
-    const panel = document.getElementById('editPanel');
-    panel.classList.toggle('active');
-    if (panel.classList.contains('active')) {
-      document.getElementById('editStreak').value = stats.streak;
-      document.getElementById('editMinutes').value = stats.minutes;
-      document.getElementById('editSessions').value = stats.sessions;
-    }
-  }
-
-  function saveManualStats() {
-    stats.streak = parseInt(document.getElementById('editStreak').value) || 0;
-    stats.minutes = parseFloat(document.getElementById('editMinutes').value) || 0;
-    stats.sessions = parseInt(document.getElementById('editSessions').value) || 0;
-    stats.pendingSync = true;
-    saveStatsLocal();
-    syncCloud();
-    document.getElementById('editPanel').classList.remove('active');
-  }
-
-  function saveStatsLocal() {
-    localStorage.setItem('meditationTrackerV3', JSON.stringify(stats));
-    document.getElementById('statStreak').textContent = stats.streak.toLocaleString('ru-RU');
-    document.getElementById('statMinutes').textContent = (Math.round(stats.minutes * 10) / 10).toLocaleString('ru-RU');
-    document.getElementById('statSessions').textContent = stats.sessions.toLocaleString('ru-RU');
-    renderCalendar();
-  }
-
-  function changeMonth(delta) { viewDate.setMonth(viewDate.getMonth() + delta); renderCalendar(); }
-
-  function renderCalendar() {
-    const grid = document.getElementById('calGrid'), title = document.getElementById('calMonthTitle');
-    grid.innerHTML = '';
-    const year = viewDate.getFullYear(), month = viewDate.getMonth();
-    const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-    title.textContent = `${monthNames[month]} ${year}`;
-
-    const firstDay = new Date(year, month, 1).getDay();
-    const offset = firstDay === 0 ? 6 : firstDay - 1;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const todayStr = getTodayStr();
-
-    for (let i = 0; i < offset; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'cal-day empty';
-      grid.appendChild(empty);
-    }
-
-    for (let day = 1; day <= daysInMonth; day++) {
-      const cell = document.createElement('div');
-      cell.className = 'cal-day';
-      cell.textContent = day;
-      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      if (dateStr === todayStr) cell.classList.add('today');
-
-      const log = stats.history[dateStr];
-      if (log && log.minutes > 0) {
-        if (log.minutes < 10) cell.classList.add('done-low');
-        else if (log.minutes < 25) cell.classList.add('done-mid');
-        else cell.classList.add('done-high');
-      }
-
-      cell.onclick = () => {
-        const info = document.getElementById('calInfo');
-        info.textContent = (log && log.minutes > 0)
-          ? `${day}.${String(month + 1).padStart(2, '0')}.${year}: ${Math.round(log.minutes * 10) / 10} мин (сессий: ${log.sessions})`
-          : `${day}.${String(month + 1).padStart(2, '0')}.${year}: нет записей`;
-      };
-      grid.appendChild(cell);
-    }
-  }
-  function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  }
-
-  function playBell(isInterval = false) {
-    initAudio();
-    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(isInterval ? 659.25 : 432, audioCtx.currentTime); 
-    const duration = isInterval ? 1.8 : 4.0;
-    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + duration);
-  }
-
-  function startAmbientSound() {
-    const type = soundSelect.value;
-    if (type === 'none') return;
-    initAudio();
-    const masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 2);
-    masterGain.connect(audioCtx.destination);
-
-    if (type === 'om') {
-      const osc1 = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), subGain = audioCtx.createGain();
-      osc1.type = 'sine'; osc1.frequency.value = 136.1;
-      osc2.type = 'triangle'; osc2.frequency.value = 272.2;
-      subGain.gain.value = 0.15;
-      osc1.connect(masterGain); osc2.connect(subGain); subGain.connect(masterGain);
-      osc1.start(); osc2.start();
-      activeNodes.push(osc1, osc2);
+  async function init() {
+    drawProjs(['Работа', 'Учеба', 'Личное']);
+    if (SUPABASE_URL.includes('ВСТАВЬТЕ')) {
+      el('st').textContent = '⚠️ Укажите ключи Supabase в коде';
       return;
     }
-
-    const bufferSize = 3 * audioCtx.sampleRate;
-    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
-
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = noiseBuffer; noise.loop = true;
-    const filter = audioCtx.createBiquadFilter();
-
-    if (type === 'rain') {
-      filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = 0.6;
-      noise.connect(filter); filter.connect(masterGain);
-    } else if (type === 'ocean') {
-      filter.type = 'lowpass'; filter.frequency.value = 350;
-      const waveGain = audioCtx.createGain(); waveGain.gain.value = 0.4;
-      noise.connect(filter); filter.connect(waveGain); waveGain.connect(masterGain);
-      let swell = true;
-      const modulateWave = () => {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        waveGain.gain.cancelScheduledValues(now);
-        waveGain.gain.setValueAtTime(waveGain.gain.value, now);
-        waveGain.gain.linearRampToValueAtTime(swell ? 1.0 : 0.25, now + 4);
-        filter.frequency.linearRampToValueAtTime(swell ? 550 : 220, now + 4);
-        swell = !swell;
-      };
-      modulateWave();
-      waveInterval = setInterval(modulateWave, 4000);
-    } else if (type === 'fire') {
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = (Math.random() > 0.9985) ? (Math.random() * 2 - 1) * 4 : (Math.random() * 2 - 1) * 0.1;
-      }
-      filter.type = 'lowpass'; filter.frequency.value = 900;
-      noise.connect(filter); filter.connect(masterGain);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/sessions?select=*`, {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+      });
+      logs = await res.json();
+      drawProjs([...new Set(['Работа', 'Учеба', 'Личное', ...logs.map(x => x.project).filter(Boolean)])]);
+      drawStats();
+      el('st').textContent = '✓ Синхронизировано с облаком';
+    } catch (e) {
+      el('st').textContent = '⚠️ Ошибка подключения к базе';
     }
-    noise.start();
-    activeNodes.push(noise);
   }
 
-  function stopAmbientSound() {
-    clearInterval(waveInterval);
-    activeNodes.forEach(node => { try { node.stop(); node.disconnect(); } catch (e) {} });
-    activeNodes = [];
+  async function save(minutesSpent, full) {
+    if (!work || minutesSpent < 1) return;
+    const p = el('proj').value;
+    const row = { project: p, minutes: minutesSpent, pomodoros: full ? 1 : 0 };
+    logs.push(row);
+    drawStats();
+    el('st').textContent = 'Сохранение...';
+
+    await fetch(`${SUPABASE_URL}/rest/v1/sessions`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(row)
+    });
+    el('st').textContent = '✓ Сохранено в облако';
   }
 
-  function startBreathing() {
-    let phase = 0;
-    const runPhase = () => {
-      if (phase === 0) { circle.className = 'circle inhale'; breathText.textContent = 'Вдох'; }
-      else if (phase === 1) { circle.className = 'circle hold'; breathText.textContent = 'Задержка'; }
-      else { circle.className = 'circle exhale'; breathText.textContent = 'Выдох'; }
-      phase = (phase + 1) % 3;
-    };
-    runPhase();
-    breathInterval = setInterval(runPhase, 4000);
-  }
-
-  function stopBreathing() {
-    clearInterval(breathInterval);
-    circle.className = 'circle';
-    breathText.textContent = 'Пауза';
-  }
-
-  function updateDisplay() {
-    const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
-    const secs = (timeLeft % 60).toString().padStart(2, '0');
-    display.textContent = `${mins}:${secs}`;
-  }
-
-  function startTimer() {
-    if (isRunning) return;
-    initAudio();
-    if (timeLeft === totalSeconds) playBell(false);
-    isRunning = true;
-    startAmbientSound();
-    startBreathing();
-
-    const intervalSec = Math.round((parseFloat(intInput.value) || 0) * 60);
-    timerInterval = setInterval(() => {
-      if (timeLeft > 0) {
-        timeLeft--;
-        updateDisplay();
-        const elapsed = totalSeconds - timeLeft;
-        if (intervalSec > 0 && elapsed > 0 && timeLeft > 0 && elapsed % intervalSec === 0) playBell(true);
-      } else {
-        recordSession(totalSeconds);
-      }
-    }, 1000);
-  }
-
-  function recordSession(elapsedSeconds) {
-    pauseTimer();
-    if (elapsedSeconds >= 5) {
-      playBell(false);
-      const today = getTodayStr(), yesterday = getYesterdayStr();
-      const addedMins = elapsedSeconds / 60;
-      if (stats.lastDate === null || stats.lastDate === yesterday) stats.streak += 1;
-      else if (stats.lastDate !== today) stats.streak = 1;
-
-      stats.lastDate = today;
-      stats.sessions += 1;
-      stats.minutes = +(stats.minutes + addedMins).toFixed(2);
-      stats.pendingSync = true;
-
-      if (!stats.history[today]) stats.history[today] = { minutes: 0, sessions: 0 };
-      stats.history[today].minutes = +(stats.history[today].minutes + addedMins).toFixed(2);
-      stats.history[today].sessions += 1;
-
-      saveStatsLocal();
-      syncCloud();
+  function addProj() {
+    const n = prompt('Название нового проекта:');
+    if (n && n.trim()) {
+      const c = n.trim();
+      el('proj').innerHTML += `<option value="${c}">${c}</option>`;
+      el('proj').value = c;
     }
-    resetTimerOnly();
-    breathText.textContent = 'Записано';
   }
 
-  function stopAndSaveTimer() {
-    const elapsed = totalSeconds - timeLeft;
-    if (elapsed > 0) recordSession(elapsed);
-    else resetTimerOnly();
+  function upd() {
+    const str = String(Math.floor(left/60)).padStart(2,'0') + ':' + String(left%60).padStart(2,'0');
+    el('timer').textContent = str;
+    document.title = `${str} — ${el('proj').value}`;
   }
 
-  function pauseTimer() {
-    clearInterval(timerInterval);
-    isRunning = false;
-    stopAmbientSound();
-    stopBreathing();
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.6);
+    } catch (e) {}
   }
 
-  function resetTimerOnly() {
-    pauseTimer();
-    totalSeconds = Math.max(1, Math.round((parseFloat(minInput.value) || 10) * 60));
-    timeLeft = totalSeconds;
-    breathText.textContent = 'Готовы';
-    updateDisplay();
+  function toggle() {
+    if (tid) { clearInterval(tid); tid = null; el('start').textContent = 'Старт'; return; }
+    el('start').textContent = 'Пауза';
+    end = Date.now() + left * 1000;
+    tid = setInterval(() => {
+      left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      upd();
+      if (left === 0) {
+        clearInterval(tid); tid = null; el('start').textContent = 'Старт';
+        playBeep(); save(mins, true); alert('Время вышло! Сессия записана.'); reset();
+      }
+    }, 300);
   }
+
+  function finish() {
+    const spentMins = Math.floor((mins * 60 - left) / 60);
+    if (work && spentMins >= 1) {
+      playBeep(); save(spentMins, false); alert(`Записано ${spentMins} мин в «${el('proj').value}»!`); reset();
+    } else alert('Прошло меньше 1 минуты или идет перерыв.');
+  }
+
+  function reset() {
+    clearInterval(tid); tid = null; left = mins * 60; el('start').textContent = 'Старт'; upd();
+  }
+
+  function setMode(m, bg, isW, btn) {
+    mins = m; work = isW; document.body.style.background = bg;
+    document.querySelectorAll('.mode').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); reset();
+  }
+
+  init();
 </script>
-
 </body>
 </html>
