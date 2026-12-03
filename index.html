@@ -452,18 +452,21 @@
       grid.appendChild(empty);
     }
 
-    for (let day = 1; day <= daysInMonth; day++) {
+for (let day = 1; day <= daysInMonth; day++) {
       const cell = document.createElement('div');
       cell.className = 'cal-day';
-      cell.textContent = day;
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       if (dateStr === todayStr) cell.classList.add('today');
 
       const log = byDate[dateStr];
       if (log && log.minutes > 0) {
+        const minsVal = Math.round(log.minutes * 10) / 10;
+        cell.innerHTML = `<span class="cal-num">${day}</span><span class="cal-mins">${minsVal}м</span>`;
         if (log.minutes < 10) cell.classList.add('done-low');
         else if (log.minutes < 25) cell.classList.add('done-mid');
         else cell.classList.add('done-high');
+      } else {
+        cell.innerHTML = `<span class="cal-num">${day}</span>`;
       }
 
       cell.onclick = () => {
