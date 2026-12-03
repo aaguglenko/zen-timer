@@ -36,19 +36,29 @@
     width: 100%;
     text-align: center;
   }
-  .sync-bar {
+  .top-bar {
     display: flex;
-    gap: 6px;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #2d3748;
+    justify-content: space-between;
     align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2d3748;
+    font-size: 0.78rem;
+    color: var(--muted);
   }
-  .sync-bar input { flex: 1; font-size: 0.85rem; padding: 6px 8px; }
-  .sync-bar button { padding: 6px 12px; font-size: 0.8rem; flex: 0 0 auto; }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ecc94b; flex: 0 0 auto; }
+  .status-wrap { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ecc94b; }
   .status-dot.online { background: #48bb78; }
   .status-dot.offline { background: #f56565; }
+  .sync-btn {
+    background: var(--bg);
+    border: 1px solid #2d3748;
+    color: var(--text);
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    flex: 0 0 auto;
+  }
   .breathing-wrapper {
     position: relative;
     width: 145px;
@@ -169,17 +179,19 @@
   .backup-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #2d3748; }
   .backup-bar button { font-size: 0.75rem; padding: 7px 10px; background: var(--bg); border: 1px solid #2d3748; color: var(--muted); }
   .backup-bar button:hover { color: var(--text); border-color: var(--accent); }
-  .sync-note { font-size: 0.72rem; color: var(--muted); margin-top: 8px; word-break: break-word; }
 </style>
 </head>
 <body>
 
 <div class="container">
-  <div class="sync-bar">
-    <div class="status-dot" id="netDot"></div>
-    <input type="text" id="syncKeyInput" placeholder="Код (напр. Gaa@2016)">
-    <button onclick="setSyncKey()">Подключить</button>
+  <div class="top-bar">
+    <div class="status-wrap">
+      <div class="status-dot" id="netDot"></div>
+      <span id="syncStatus">Загрузка...</span>
+    </div>
+    <button class="sync-btn" onclick="syncAll()">↻ Обновить</button>
   </div>
+
   <div class="breathing-wrapper">
     <div class="circle" id="breathCircle"></div>
     <div class="breath-text" id="breathText">Готовы</div>
@@ -205,8 +217,8 @@
     <button class="stop" onclick="stopAndSaveTimer()">Стоп</button>
   </div>
   <div class="stats-header">
-    <span>Ваш прогресс</span>
-    <button class="edit-btn" onclick="toggleEditStats()">✏️ Изменить данные</button>
+    <span>Ваш прогресс (база + сессии)</span>
+    <button class="edit-btn" onclick="toggleEditStats()">✏️ База</button>
   </div>
   <div class="stats">
     <div class="stat-box streak"><span>Дней подряд</span><strong id="statStreak">1843</strong></div>
@@ -214,13 +226,13 @@
     <div class="stat-box"><span>Сессий</span><strong id="statSessions">1843</strong></div>
   </div>
   <div class="edit-panel" id="editPanel">
-    <div style="color: var(--text); font-weight: 500;">Начальные / текущие значения:</div>
+    <div style="color: var(--text); font-weight: 500;">Стартовая база (до начала трекера):</div>
     <div class="edit-grid">
-      <div><label style="font-size:0.75rem; color:var(--muted);">Дней подряд</label><input type="number" id="editStreak"></div>
-      <div><label style="font-size:0.75rem; color:var(--muted);">Минут</label><input type="number" id="editMinutes" step="any"></div>
-      <div><label style="font-size:0.75rem; color:var(--muted);">Сессий</label><input type="number" id="editSessions"></div>
+      <div><label style="font-size:0.75rem; color:var(--muted);">База дней</label><input type="number" id="editStreak"></div>
+      <div><label style="font-size:0.75rem; color:var(--muted);">База минут</label><input type="number" id="editMinutes" step="any"></div>
+      <div><label style="font-size:0.75rem; color:var(--muted);">База сессий</label><input type="number" id="editSessions"></div>
     </div>
-    <button class="primary" style="width: 100%; padding: 8px;" onclick="saveManualStats()">Сохранить</button>
+    <button class="primary" style="width: 100%; padding: 8px;" onclick="saveBaseStats()">Сохранить базу</button>
   </div>
   <div class="calendar-section">
     <div class="cal-header">
@@ -237,10 +249,9 @@
     <button onclick="document.getElementById('importFile').click()">⬆ Загрузить копию</button>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
   </div>
-  <div class="sync-note" id="syncStatus">Загрузка...</div>
 </div>
 <script>
-  const SUPABASE_URL = 'https://viqdjiqivjgshukmwkbx.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'sb_publishable_1t5JNEtZ7JuohIaGxdHLqQ_68nsylPT';
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -257,98 +268,129 @@
   const soundSelect = document.getElementById('soundSelect');
   const circle = document.getElementById('breathCircle');
   const breathText = document.getElementById('breathText');
-  const syncKeyInput = document.getElementById('syncKeyInput');
   const syncStatus = document.getElementById('syncStatus');
   const netDot = document.getElementById('netDot');
 
-  const defaultStats = { streak: 1843, minutes: 21000, sessions: 1843, lastDate: null, history: {}, pendingSync: false };
-  let stats = JSON.parse(localStorage.getItem('meditationTrackerV3')) || defaultStats;
-  if (!stats.history) stats.history = {};
-  let syncKey = localStorage.getItem('meditationSyncKey') || '';
-  if (syncKey) syncKeyInput.value = syncKey;
+  const defaultBase = { streak: 1843, minutes: 21000, sessions: 1843 };
+  let baseStats = JSON.parse(localStorage.getItem('zen_base_v1')) || defaultBase;
+  let cloudLogs = JSON.parse(localStorage.getItem('zen_cache_v1') || '[]');
+  let offlineQueue = JSON.parse(localStorage.getItem('zen_queue_v1') || '[]');
 
-  function updateNetStatus() {
-    netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
-    if (!navigator.onLine) {
-      syncStatus.textContent = stats.pendingSync ? 'Оффлайн (есть несохраненные в облако сессии)' : 'Оффлайн-режим (работает автономно)';
-    } else if (syncKey) {
-      syncCloud();
-    } else {
-      syncStatus.textContent = 'Введите код (например Gaa@2016) и нажмите Подключить';
+  function formatDateStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function getTodayStr() { return formatDateStr(new Date()); }
+
+  function toggleEditStats() {
+    const panel = document.getElementById('editPanel');
+    panel.classList.toggle('active');
+    if (panel.classList.contains('active')) {
+      document.getElementById('editStreak').value = baseStats.streak;
+      document.getElementById('editMinutes').value = baseStats.minutes;
+      document.getElementById('editSessions').value = baseStats.sessions;
     }
   }
 
-  window.addEventListener('online', updateNetStatus);
-  window.addEventListener('offline', updateNetStatus);
-
-  function setSyncKey() {
-    syncKey = syncKeyInput.value.trim();
-    localStorage.setItem('meditationSyncKey', syncKey);
-    syncCloud();
+  function saveBaseStats() {
+    baseStats.streak = parseInt(document.getElementById('editStreak').value) || 0;
+    baseStats.minutes = parseFloat(document.getElementById('editMinutes').value) || 0;
+    baseStats.sessions = parseInt(document.getElementById('editSessions').value) || 0;
+    localStorage.setItem('zen_base_v1', JSON.stringify(baseStats));
+    document.getElementById('editPanel').classList.remove('active');
+    renderAll();
   }
 
-  async function syncCloud() {
-    if (!syncKey || !navigator.onLine) return;
-    syncStatus.textContent = 'Синхронизация с облаком...';
+  function getAllLogs() {
+    return [...cloudLogs, ...offlineQueue];
+  }
 
+  function renderAll() {
+    const all = getAllLogs();
+    let extraMinutes = 0;
+    let extraSessions = 0;
+    const daysSet = new Set();
+
+    all.forEach(item => {
+      extraMinutes += Number(item.minutes) || 0;
+      extraSessions += Number(item.sessions) || 1;
+      if (item.created_at) {
+        const dStr = formatDateStr(new Date(item.created_at));
+        daysSet.add(dStr);
+      }
+    });
+
+    let consecutiveDays = 0;
+    let checkDate = new Date();
+    if (!daysSet.has(getTodayStr())) {
+      checkDate.setDate(checkDate.getDate() - 1);
+    }
+    while (daysSet.has(formatDateStr(checkDate))) {
+      consecutiveDays++;
+      checkDate.setDate(checkDate.getDate() - 1);
+    }
+
+    document.getElementById('statStreak').textContent = (baseStats.streak + consecutiveDays).toLocaleString('ru-RU');
+    document.getElementById('statMinutes').textContent = (Math.round((baseStats.minutes + extraMinutes) * 10) / 10).toLocaleString('ru-RU');
+    document.getElementById('statSessions').textContent = (baseStats.sessions + extraSessions).toLocaleString('ru-RU');
+
+    renderCalendar(all);
+  }
+
+  async function syncAll() {
+    netDot.className = navigator.onLine ? 'status-dot online' : 'status-dot offline';
+    if (!navigator.onLine) {
+      syncStatus.textContent = offlineQueue.length > 0
+        ? `Оффлайн (в очереди: ${offlineQueue.length})`
+        : 'Оффлайн-режим (автономно)';
+      renderAll();
+      return;
+    }
+
+    syncStatus.textContent = 'Синхронизация...';
     try {
-      const getRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats?sync_key=eq.${encodeURIComponent(syncKey)}`, {
+      if (offlineQueue.length > 0) {
+        const payload = offlineQueue.map(q => ({
+          minutes: q.minutes,
+          sessions: q.sessions,
+          created_at: q.created_at
+        }));
+        const postRes = await fetch(`${SUPABASE_URL}/rest/v1/meditations`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!postRes.ok) throw new Error('POST ' + postRes.status);
+        offlineQueue = [];
+        localStorage.setItem('zen_queue_v1', '[]');
+      }
+
+      const getRes = await fetch(`${SUPABASE_URL}/rest/v1/meditations?select=*&order=created_at.asc`, {
         headers: { 'apikey': SUPABASE_KEY }
       });
       if (!getRes.ok) throw new Error('GET ' + getRes.status);
-      const rows = await getRes.json();
+      cloudLogs = await getRes.json();
+      localStorage.setItem('zen_cache_v1', JSON.stringify(cloudLogs));
 
-      if (rows && rows.length > 0) {
-        const cloud = rows[0];
-        stats.streak = Math.max(stats.streak, cloud.streak || 0);
-        stats.minutes = Math.max(stats.minutes, cloud.minutes || 0);
-        stats.sessions = Math.max(stats.sessions, cloud.sessions || 0);
-        if (cloud.last_date && (!stats.lastDate || cloud.last_date > stats.lastDate)) {
-          stats.lastDate = cloud.last_date;
-        }
-        const cloudHist = cloud.history || {};
-        for (const date in cloudHist) {
-          if (!stats.history[date]) {
-            stats.history[date] = cloudHist[date];
-          } else {
-            stats.history[date].minutes = Math.max(stats.history[date].minutes, cloudHist[date].minutes);
-            stats.history[date].sessions = Math.max(stats.history[date].sessions, cloudHist[date].sessions);
-          }
-        }
-      }
-
-      const postRes = await fetch(`${SUPABASE_URL}/rest/v1/meditation_stats`, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({
-          sync_key: syncKey,
-          streak: stats.streak,
-          minutes: stats.minutes,
-          sessions: stats.sessions,
-          last_date: stats.lastDate,
-          history: stats.history
-        })
-      });
-      if (!postRes.ok) throw new Error('POST ' + postRes.status);
-
-      stats.pendingSync = false;
-      saveStatsLocal();
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      syncStatus.textContent = `Сохранено в облако (${timeStr})`;
+      syncStatus.textContent = `Синхронизировано (${timeStr})`;
       syncStatus.style.color = '#48bb78';
     } catch (e) {
-      syncStatus.textContent = 'Ошибка облака: ' + (e.message || e);
+      syncStatus.textContent = 'Ошибка облака: ' + e.message;
       syncStatus.style.color = '#fc8181';
     }
+    renderAll();
   }
 
+  window.addEventListener('online', syncAll);
+  window.addEventListener('offline', syncAll);
+
   function exportBackup() {
-    const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
+    const data = { baseStats, cloudLogs, offlineQueue };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `zen-backup-${getTodayStr()}.json`;
@@ -362,67 +404,40 @@
     reader.onload = (e) => {
       try {
         const imported = JSON.parse(e.target.result);
-        if (typeof imported.minutes === 'number') {
-          stats = { ...defaultStats, ...imported, pendingSync: true };
-          saveStatsLocal();
-          syncCloud();
-          alert('Резервная копия успешно загружена!');
+        if (imported.baseStats) {
+          baseStats = imported.baseStats;
+          localStorage.setItem('zen_base_v1', JSON.stringify(baseStats));
         }
+        if (Array.isArray(imported.cloudLogs)) {
+          cloudLogs = imported.cloudLogs;
+          localStorage.setItem('zen_cache_v1', JSON.stringify(cloudLogs));
+        }
+        renderAll();
+        alert('Резервная копия загружена!');
       } catch (err) {
-        alert('Ошибка чтения файла копии');
+        alert('Ошибка чтения файла');
       }
     };
     reader.readAsText(file);
   }
 
-  saveStatsLocal();
-  updateNetStatus();
+  function changeMonth(delta) { viewDate.setMonth(viewDate.getMonth() + delta); renderAll(); }
 
-  minInput.addEventListener('change', resetTimerOnly);
-  soundSelect.addEventListener('change', () => { if (isRunning) { stopAmbientSound(); startAmbientSound(); } });
-
-  function formatDateStr(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  function getTodayStr() { return formatDateStr(new Date()); }
-  function getYesterdayStr() { const d = new Date(); d.setDate(d.getDate() - 1); return formatDateStr(d); }
-
-  function toggleEditStats() {
-    const panel = document.getElementById('editPanel');
-    panel.classList.toggle('active');
-    if (panel.classList.contains('active')) {
-      document.getElementById('editStreak').value = stats.streak;
-      document.getElementById('editMinutes').value = stats.minutes;
-      document.getElementById('editSessions').value = stats.sessions;
-    }
-  }
-
-  function saveManualStats() {
-    stats.streak = parseInt(document.getElementById('editStreak').value) || 0;
-    stats.minutes = parseFloat(document.getElementById('editMinutes').value) || 0;
-    stats.sessions = parseInt(document.getElementById('editSessions').value) || 0;
-    stats.pendingSync = true;
-    saveStatsLocal();
-    syncCloud();
-    document.getElementById('editPanel').classList.remove('active');
-  }
-
-  function saveStatsLocal() {
-    localStorage.setItem('meditationTrackerV3', JSON.stringify(stats));
-    document.getElementById('statStreak').textContent = stats.streak.toLocaleString('ru-RU');
-    document.getElementById('statMinutes').textContent = (Math.round(stats.minutes * 10) / 10).toLocaleString('ru-RU');
-    document.getElementById('statSessions').textContent = stats.sessions.toLocaleString('ru-RU');
-    renderCalendar();
-  }
-
-  function changeMonth(delta) { viewDate.setMonth(viewDate.getMonth() + delta); renderCalendar(); }
-
-  function renderCalendar() {
+  function renderCalendar(allLogs) {
     const grid = document.getElementById('calGrid'), title = document.getElementById('calMonthTitle');
     grid.innerHTML = '';
     const year = viewDate.getFullYear(), month = viewDate.getMonth();
     const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
     title.textContent = `${monthNames[month]} ${year}`;
+
+    const byDate = {};
+    allLogs.forEach(item => {
+      if (!item.created_at) return;
+      const dStr = formatDateStr(new Date(item.created_at));
+      if (!byDate[dStr]) byDate[dStr] = { minutes: 0, sessions: 0 };
+      byDate[dStr].minutes += Number(item.minutes) || 0;
+      byDate[dStr].sessions += Number(item.sessions) || 1;
+    });
 
     const firstDay = new Date(year, month, 1).getDay();
     const offset = firstDay === 0 ? 6 : firstDay - 1;
@@ -442,7 +457,7 @@
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       if (dateStr === todayStr) cell.classList.add('today');
 
-      const log = stats.history[dateStr];
+      const log = byDate[dateStr];
       if (log && log.minutes > 0) {
         if (log.minutes < 10) cell.classList.add('done-low');
         else if (log.minutes < 25) cell.classList.add('done-mid');
@@ -458,6 +473,9 @@
       grid.appendChild(cell);
     }
   }
+
+  minInput.addEventListener('change', resetTimerOnly);
+  soundSelect.addEventListener('change', () => { if (isRunning) { stopAmbientSound(); startAmbientSound(); } });
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -589,22 +607,15 @@
     pauseTimer();
     if (elapsedSeconds >= 5) {
       playBell(false);
-      const today = getTodayStr(), yesterday = getYesterdayStr();
-      const addedMins = elapsedSeconds / 60;
-      if (stats.lastDate === null || stats.lastDate === yesterday) stats.streak += 1;
-      else if (stats.lastDate !== today) stats.streak = 1;
-
-      stats.lastDate = today;
-      stats.sessions += 1;
-      stats.minutes = +(stats.minutes + addedMins).toFixed(2);
-      stats.pendingSync = true;
-
-      if (!stats.history[today]) stats.history[today] = { minutes: 0, sessions: 0 };
-      stats.history[today].minutes = +(stats.history[today].minutes + addedMins).toFixed(2);
-      stats.history[today].sessions += 1;
-
-      saveStatsLocal();
-      syncCloud();
+      const addedMins = +(elapsedSeconds / 60).toFixed(2);
+      offlineQueue.push({
+        minutes: addedMins,
+        sessions: 1,
+        created_at: new Date().toISOString()
+      });
+      localStorage.setItem('zen_queue_v1', JSON.stringify(offlineQueue));
+      renderAll();
+      syncAll();
     }
     resetTimerOnly();
     breathText.textContent = 'Записано';
@@ -630,6 +641,9 @@
     breathText.textContent = 'Готовы';
     updateDisplay();
   }
+
+  renderAll();
+  syncAll();
 </script>
 
 </body>
